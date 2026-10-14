@@ -1,0 +1,11 @@
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!dist/
+!dist/extension.js
+!docs/
+!docs/plans/
+!docs/plans/remote-excel-v1/
+!docs/plans/remote-excel-v1/*.md
+!docs/plans/remote-excel-v1/architecture.json

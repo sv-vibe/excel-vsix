@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "task": "remote-excel-v1",
+  "scope": [
+    "src",
+    "tests",
+    "scripts",
+    "docs",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "eslint.config.mjs",
+    "vitest.config.mts",
+    ".dependency-cruiser.cjs",
+    ".gitignore",
+    ".vscodeignore",
+    "README.md",
+    "CHANGELOG.md",
+    "AGENTS.md"
+  ],
+  "impact": "modules",
+  "rules": "New TypeScript extension: composition wires VS Code UI, application orchestration, and isolated effect adapters. Application imports only its own port types and pure helpers. Adapters import application contracts but neither composition nor each other. No dependency cycles. Remote storage is read-only; local copies and process launch belong to separate adapters.",
+  "modules": [
+    {
+      "id": "composition",
+      "path": "src/extension.ts",
+      "change": "add",
+      "responsibility": "Register custom editor/commands, wire adapters, validate Windows and trust, manage independent cancellation and deferred owned-panel disposal. Accept host-local file and vscode-userdata storage URIs; reject remote storage.",
+      "interface": "remoteExcel.open accepts vscode.Uri|string|undefined; no argument prompts for a plain path or file URI; Explorer passes its exact URI. Also register remoteExcel.openCopiesFolder and remoteExcel.external.",
+      "layer": "Composition and VS Code UI",
+      "allowed_dependencies": [
+        "vscode",
+        "application",
+        "adapters"
+      ],
+      "forbidden_dependencies": [
+        "node:fs",
+        "node:child_process"
+      ],
+      "effects": "Owns VS Code UI and registration lifetimes; filesystem and subprocess effects delegated through adapters.",
+      "contracts": [
+        "boundaries"
+      ]
+    },
+    {
+      "id": "application",
+      "path": "src/application",
+      "change": "add",
+      "responsibility": "Validate supported workbook inputs, coalesce concurrent opens, orchestrate reading a source, creating a unique local copy and launching Excel.",
+      "interface": "OpenWorkbookService.open accepts a serialized source URI and AbortSignal; OpenResult returns localPath or a categorized failure. SourceReader, CopyStore and ExcelLauncher ports use plain types and Uint8Array. Concurrent work is keyed by full URI including authority/path, never basename; no remote writes.",
+      "layer": "Application and ports",
+      "allowed_dependencies": [
+        "application internal pure modules"
+      ],
+      "forbidden_dependencies": [
+        "vscode",
+        "adapters",
+        "composition",
+        "Node IO built-ins"
+      ],
+      "effects": "Effects only through injected read, copy and launch ports; no effectful imports or global service lookup.",
+      "contracts": [
+        "boundaries"
+      ]
+    },
+    {
+      "id": "source",
+      "path": "src/adapters/source.ts",
+      "change": "add",
+      "responsibility": "Read remote URI metadata and bytes via workspace.fs without translating remote paths into host paths.",
+      "interface": "SourceReader accepts serialized URI and returns source metadata and bytes; rejects missing, unsupported, inaccessible, or disconnected sources.",
+      "layer": "VS Code filesystem adapter",
+      "allowed_dependencies": [
+        "vscode",
+        "application port types"
+      ],
+      "forbidden_dependencies": [
+        "other adapters",
+        "composition",
+        "node:fs",
+        "node:child_process"
+      ],
+      "effects": "Owns remote stat/read only; no remote writes or watchers.",
+      "contracts": [
+        "boundaries"
+      ]
+    },
+    {
+      "id": "copies",
+      "path": "src/adapters/copies.ts",
+      "change": "add",
+      "responsibility": "Materialize unique complete local copies under extension storage, assigning unique local filenames as well as directories so Excel can open same-named remote workbooks simultaneously.",
+      "interface": "CopyStore accepts source URI, original basename and bytes; returns absolute path. Filename is sanitized original stem plus SHA-256 source-URI prefix and full random UUID, retaining extension; truncate stem to safe path budget. No overwrite. Delete only incomplete task-owned files on failure.",
+      "layer": "Local filesystem adapter",
+      "allowed_dependencies": [
+        "application port types",
+        "node:fs",
+        "node:path",
+        "node:crypto"
+      ],
+      "forbidden_dependencies": [
+        "vscode",
+        "other adapters",
+        "composition",
+        "node:child_process"
+      ],
+      "effects": "Owns local copy writes; retains completed copies for user recovery and manual cleanup.",
+      "contracts": [
+        "boundaries"
+      ]
+    },
+    {
+      "id": "excel",
+      "path": "src/adapters/excel.ts",
+      "change": "add",
+      "responsibility": "Resolve configured Excel executable or registered Windows App Paths and submit a copied workbook to Excel.",
+      "interface": "ExcelLauncher.launch(localPath, signal) accepts an absolute copied workbook path and cancellation signal; check cancellation before discovery and immediately before spawn, never kill an already spawned Excel process. resolveExecutable discovers a configured path or Windows App Paths through fixed PowerShell/.NET registry queries with UTF8 JSON. Missing registration and query failures remain distinct; resolve on process spawn handoff, never wait for workbook lifetime.",
+      "layer": "Windows process adapter",
+      "allowed_dependencies": [
+        "application port types",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "forbidden_dependencies": [
+        "vscode",
+        "other adapters",
+        "composition"
+      ],
+      "effects": "Owns registry queries and argument-array process spawn with shell false; no workbook writes and no macro/security setting changes.",
+      "contracts": [
+        "boundaries"
+      ]
+    },
+    {
+      "id": "input",
+      "path": "src/adapters/input.ts",
+      "change": "add",
+      "responsibility": "Resolve plain paths and file URI strings against the active workspace; preserve URI objects passed from Explorer.",
+      "interface": "InputResolver accepts unknown command argument and workspace context; returns exact source URI or actionable validation error. Strings are plain paths or file URIs; in remote windows both target the current remote authority. Relative paths use the active editor workspace folder, sole workspace folder, or explicit picker in multi-root. Absolute paths preserve workspace scheme/authority. No known remote authority means ask to open a remote folder. Reject ambiguous nonlocal file authorities and malformed URI components.",
+      "layer": "VS Code input adapter",
+      "allowed_dependencies": [
+        "vscode",
+        "application port types"
+      ],
+      "forbidden_dependencies": [
+        "other adapters",
+        "composition",
+        "node:fs",
+        "node:child_process"
+      ],
+      "effects": "Owns only workspace lookup, path input prompt and root picker; no file IO or process creation.",
+      "contracts": [
+        "boundaries"
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "boundaries",
+      "path": ".dependency-cruiser.cjs",
+      "status": "existing",
+      "rules": "Dependency-cruiser enforces runtime layer boundaries, type-only dependencies, dynamic imports, forbidden filesystem/process effects, adapter isolation and cycles. Six negative fixtures use the error reporter and must fail with violations. SourceReader has no write surface; integration providers reject all source mutations.",
+      "check": "architecture"
+    }
+  ],
+  "checks": [
+    {
+      "id": "architecture",
+      "kind": "imports",
+      "command": "npm run check:architecture",
+      "expectation": "Production dependency graph passes; negative fixtures fail for application-to-adapter, adapter-to-adapter, forbidden effect imports and cycles.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    },
+    {
+      "id": "quality",
+      "kind": "behavior",
+      "command": "npm run typecheck && npm run lint && npm test",
+      "expectation": "Strict types and lint pass; unit tests verify bytes, source identities across folders/authorities, unique Excel basenames including repeated opens, filename safety, raw and file URI path normalization, relative and multi-root resolution, encoded spaces/Unicode/percent/hash characters, cancellation, discovery and failures; no remote writes.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    },
+    {
+      "id": "integration",
+      "kind": "behavior",
+      "command": "npm run test:integration",
+      "expectation": "Real VS Code verifies extension activation, default editor selection, URI command routing through a readonly filesystem provider, same-name copies, immutable sources, plain path and file URI commands, one launch per opening and owned-panel disposal. Real WSL additionally verifies both string forms against its remote filesystem. Prompt, multi-root and trust interactions are covered by unit tests.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    },
+    {
+      "id": "windows",
+      "kind": "behavior",
+      "command": "npm run test:windows -- --workbooks",
+      "expectation": "On Windows, Excel discovery and the real launcher open two same-named source workbooks simultaneously under distinct copied names, verify FOLDER_A/FOLDER_B, save local edits, prove source hashes unchanged, and close only the verified task session.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    },
+    {
+      "id": "docs",
+      "kind": "documentation",
+      "command": "npm run check:docs",
+      "expectation": "README installation, settings and command examples match package contributions, links resolve locally, and local-copy-only behavior is explicit.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    },
+    {
+      "id": "package",
+      "kind": "behavior",
+      "command": "npm run package",
+      "expectation": "Creates installable VSIX containing compiled runtime and required metadata, excluding tests and local evidence; no Marketplace publication.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/plans/remote-excel-v1/verification.md"
+      }
+    }
+  ],
+  "documentation": "Project AGENTS.md permits VSIX release artifacts as a project-specific exception to the generic release-asset restriction; GitHub Release objects, Marketplace publication and other artifact restrictions remain unchanged. Russian README describes Windows installation, supported formats/remotes, path command semantics, unique local names, copies retention and no sync. English design/plan and dated portable evidence under docs/plans/remote-excel-v1; machine-specific facts remain outside tracked repository.",
+  "review": {
+    "status": "accepted",
+    "reviewer": "/root/acceptance_review (fresh independent read-only review; requested GPT-6.1 Sol, high effort)",
+    "evidence": "docs/plans/remote-excel-v1/review.md",
+    "reconciliation": "Inspected the complete task-owned addition: src, tests/fixtures, scripts, package and lockfile, configuration/contracts, project instructions and documentation. No unrelated changes, renames or deletions. Runtime effects and interfaces match the record, including cancellation through the launch port. Full checks, negative fixtures, Windows Excel, WSL and package installation passed; unavailable SSH/container and non-XLSX native coverage remain explicit gaps in evidence."
+  }
+}

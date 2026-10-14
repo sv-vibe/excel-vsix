@@ -1,0 +1,111 @@
+{
+  "name": "remote-excel-opener",
+  "displayName": "Remote Excel Opener",
+  "description": "Open remote workbooks in Windows Excel as independent local copies.",
+  "version": "0.1.0",
+  "publisher": "BuckanovNikita",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.100.0",
+    "node": ">=22.15.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Opening workbooks launches the local Excel application. Trust the workspace first."
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "remoteExcel.open",
+        "title": "Open Excel",
+        "category": "Remote Excel",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "remoteExcel.openCopiesFolder",
+        "title": "Open Copies Folder",
+        "category": "Remote Excel",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "remoteExcel.open",
+          "when": "!explorerResourceIsFolder && resourceFilename =~ /\\.(xlsx|xls|xlsm|xlsb)$/i",
+          "group": "navigation@10"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "remoteExcel.external",
+        "displayName": "Open in Excel",
+        "selector": [
+          {
+            "filenamePattern": "*.[xX][lL][sS][xX]"
+          },
+          {
+            "filenamePattern": "*.[xX][lL][sS]"
+          },
+          {
+            "filenamePattern": "*.[xX][lL][sS][mM]"
+          },
+          {
+            "filenamePattern": "*.[xX][lL][sS][bB]"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "configuration": {
+      "title": "Remote Excel",
+      "properties": {
+        "remoteExcel.executablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "description": "Absolute path to EXCEL.EXE on the Windows host. Empty uses Windows App Paths detection."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts",
+    "test": "vitest run",
+    "check:architecture": "depcruise src --config .dependency-cruiser.cjs && node scripts/check-architecture.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:architecture && npm run check:docs",
+    "test:integration": "npm run build && node scripts/integration.mjs",
+    "test:windows": "npm run build && node scripts/windows-smoke.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.5",
+    "@types/vscode": "^1.100.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.0.0",
+    "dependency-cruiser": "^18.6.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.12.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.71.2",
+    "vitest": "^5.0.4",
+    "vscode-uri": "^3.2.0"
+  }
+}

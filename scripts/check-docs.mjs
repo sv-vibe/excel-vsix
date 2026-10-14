@@ -1,0 +1,10 @@
+import { readFile, access } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const readme = await readFile('README.md', 'utf8');
+for (const { command } of pkg.contributes.commands) assert.ok(readme.includes(command), `Missing command documentation: ${command}`);
+for (const setting of Object.keys(pkg.contributes.configuration.properties)) assert.ok(readme.includes(setting), `Missing setting documentation: ${setting}`);
+for (const match of readme.matchAll(/\]\(([^)]+)\)/g)) if (!/^[a-z]+:\/\//.test(match[1])) await access(match[1]);
+assert.ok(readme.includes(`remote-excel-opener-${pkg.version}.vsix`));
+assert.ok((await readFile('AGENTS.md', 'utf8')).includes('`.vsix` packages are explicitly permitted'));
+console.log('Documentation links, command/settings contracts and artifact exception verified.');
