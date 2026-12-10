@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "task": "remote-excel-v1",
+  "record_status": "Historical v1 delivery record. Current decisions and acceptance plan: docs/plans/remote-excel-v1/current-state.md",
   "scope": [
     "src",
     "tests",
