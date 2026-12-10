@@ -1,0 +1,7 @@
+# Hand off a local path to Excel on the Windows UI host
+
+The workspace knows how to read the source, while the desktop owns the user's Excel installation. Application code receives read, copy and launch ports. The process adapter resolves an application-scoped absolute EXCEL.EXE override or queries the Windows App Paths registry. A detached process receives the copy path as a single argument with shell expansion disabled. A successful spawn ends the extension's launch operation. Workbook rendering and save behavior require a separate native check.
+
+The extension requires workspace trust for this local process handoff. Import rules keep VS Code and Node I/O out of the application service and keep adapters independent, so each failure boundary can be exercised separately.
+
+[Ports](https://github.com/sv-vibe/excel-vsix/blob/38e57559f19f259ce3e5f92676881c1d09433188/src/application/ports.ts) · [Windows launcher](https://github.com/sv-vibe/excel-vsix/blob/38e57559f19f259ce3e5f92676881c1d09433188/src/adapters/excel.ts) · [Dependency rules](https://github.com/sv-vibe/excel-vsix/blob/38e57559f19f259ce3e5f92676881c1d09433188/.dependency-cruiser.cjs) · [Launcher tests](https://github.com/sv-vibe/excel-vsix/blob/38e57559f19f259ce3e5f92676881c1d09433188/tests/excel.test.ts) · [Native workbook check](https://github.com/sv-vibe/excel-vsix/blob/38e57559f19f259ce3e5f92676881c1d09433188/scripts/windows-workbooks.ps1)
