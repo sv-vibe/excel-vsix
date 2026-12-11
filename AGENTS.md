@@ -16,7 +16,7 @@ For this project, `.vsix` packages are explicitly permitted release artifacts an
 may be built and distributed as authorized by the task. This overrides the generic
 release-asset restriction for `.vsix` files only. GitHub Release objects,
 Marketplace publication, and other package or asset publication remain prohibited
-without explicit authorization. Do not commit generated VSIX files.
+without explicit authorization.
 
 There is no automated release workflow. Finish with verified local VSIX output and
 a task-scoped Conventional Commit; do not invent pushes or version tags.
