@@ -28,6 +28,8 @@ export class LocalCopyStore implements CopyStore {
     if (!stem) stem = 'workbook';
     // Avoid cutting a UTF-16 surrogate pair when shortening a Unicode filename.
     stem = Array.from(stem).reduce((s, char) => s.length + char.length <= stemBudget ? s + char : s, '');
+    // Windows checks the component before the first dot, even when more extensions follow.
+    stem = stem.replace(/^((?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]) *)\./i, '$1_');
     let directory: string | undefined;
     try {
       await mkdir(this.root, { recursive: true });

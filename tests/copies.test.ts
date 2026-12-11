@@ -38,6 +38,16 @@ describe('local workbook storage', () => {
       expect(await readFile(p)).toEqual(Buffer.from([1]));
     }
   });
+  it.each([
+    ['CON.sales.xlsx', 'CON_sales--'],
+    ['lPt1.export.xlsm', 'lPt1_export--'],
+    ['report.sales.xlsx', 'report.sales--'],
+  ])('handles the first component of %s', async (basename, expectedPrefix) => {
+    const { store } = await setup();
+    const copy = await store.create({ source: basename, basename, bytes: new Uint8Array([1]) }, signal);
+    expect(path.basename(copy).startsWith(expectedPrefix)).toBe(true);
+    expect(path.extname(copy)).toBe(path.extname(basename));
+  });
   it('does not create a copy after cancellation', async () => {
     const { root, store } = await setup();
     await expect(store.create({ source: 'uri', basename: 'x.xlsx', bytes: new Uint8Array() }, AbortSignal.abort())).rejects.toMatchObject({ code: 'cancelled' });
