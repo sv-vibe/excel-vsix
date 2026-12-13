@@ -65,6 +65,26 @@ describe('opening workbook copies', () => {
     expect(copies.create).not.toHaveBeenCalled();
     expect(excel.launch).not.toHaveBeenCalled();
   });
+  it('keeps the replacement job when an abandoned read finishes late', async () => {
+    const { service, reader, excel } = setup();
+    const releases: Array<() => void> = [];
+    vi.mocked(reader.read).mockImplementation(async () => {
+      await new Promise<void>(resolve => releases.push(resolve));
+      return { basename: 'report.xlsx', bytes: new Uint8Array([1]) };
+    });
+    const caller = new AbortController();
+    const abandoned = expect(service.open('source', caller.signal)).rejects.toMatchObject({ code: 'cancelled' });
+    caller.abort();
+    await abandoned;
+    const retry = service.open('source');
+    releases[0]!();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const joined = service.open('source');
+    expect(reader.read).toHaveBeenCalledTimes(2);
+    releases[1]!();
+    await Promise.all([retry, joined]);
+    expect(excel.launch).toHaveBeenCalledTimes(1);
+  });
   it('reports failures without launching and allows retry', async () => {
     const { service, reader, excel } = setup();
     vi.mocked(reader.read).mockRejectedValueOnce(new Error('offline'));
