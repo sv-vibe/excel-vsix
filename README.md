@@ -1,44 +1,19 @@
 # Remote Excel Opener
 
-Расширение VS Code открывает книги из **Remote SSH, WSL и Dev Containers**
-в Microsoft Excel на локальном компьютере Windows. При открытии создаётся
-независимая локальная копия. **Сохранение в Excel не изменяет удалённый файл.**
+**English** · [Русский](./README.ru.md) · [Latviešu](./README.lv.md)
 
-## Установка
+Open a workbook from Remote SSH, WSL or Dev Containers in Excel on Windows. **Saving in Excel changes only the local copy.**
 
-Требуются настольный VS Code версии 1.100 или новее, Windows и установленный Excel.
-Выполните **Extensions: Install from VSIX…**, выберите пакет `.vsix` и установите
-расширение **локально на Windows**, а не на удалённый сервер или в контейнер.
-Рабочая область должна быть доверенной. Браузерный VS Code, Linux и macOS
-в качестве локального компьютера не поддерживаются.
+## Installation
 
-Откройте `.xlsx`, `.xls`, `.xlsm` или `.xlsb` в проводнике VS Code. Расширение
-загрузит копию и передаст её Excel. После успешного запуска временная вкладка
-закроется. Если выбран другой редактор, используйте **Open With… → Configure
-default editor… → Open in Excel**. Ассоциации CSV расширение не меняет.
+Install desktop VS Code 1.100+ and Excel on Windows. In a trusted workspace, choose **Extensions: Install from VSIX…** and install the extension locally on Windows. Select an `.xlsx`, `.xls`, `.xlsm` or `.xlsb` file in Explorer. If another editor opens, use **Open With… → Configure default editor… → Open in Excel**. CSV associations stay unchanged.
 
-## Команды
+## Commands
 
-- **Remote Excel: Open Excel** (`remoteExcel.open`): ввод пути или URI `file://`.
-  Команда также доступна в контекстном меню файла. Вызов из другого расширения
-  или привязки клавиш может передать строку либо объект `vscode.Uri`.
-- **Remote Excel: Open Copies Folder** (`remoteExcel.openCopiesFolder`): открыть
-  папку с сохранёнными локальными копиями.
+- **Remote Excel: Open Excel** (`remoteExcel.open`) — enter a path or a `file://` URI. In a remote window, `/home/user/report.xlsx` and `file:///home/user/report.xlsx` both address the remote machine. Relative paths start at the active workspace folder. In a local window use `C:\reports\report.xlsx`.
+- **Remote Excel: Open Copies Folder** (`remoteExcel.openCopiesFolder`) — find previous copies. Each open creates a unique name. Close the workbook before deleting a copy. Use **Save As** for permanent storage.
 
-В удалённом окне `/home/user/report.xlsx` и
-`file:///home/user/report.xlsx` означают **файл на удалённой машине**.
-Относительный путь `reports/report.xlsx` отсчитывается от корня рабочей папки
-активного редактора. Если подходящая папка не определена, используется единственная
-рабочая папка или предлагается выбор из нескольких. Для абсолютного удалённого
-пути должна быть известна удалённая рабочая область.
-
-В локальном окне Windows можно вводить `C:\reports\report.xlsx` или
-`file:///C:/reports/report.xlsx`. В URI пробел кодируется как `%20`, символ
-`#` — `%23`, `%` — `%25`; в обычном пути эти символы вводятся буквально.
-URI декодируется один раз. `file://` с именем другого компьютера, параметры
-запроса и фрагменты URI не поддерживаются. `~` и переменные оболочки не раскрываются.
-
-Пример привязки клавиш (путь относится к текущему удалённому окну):
+### keybindings.json
 
 ```json
 {
@@ -48,35 +23,11 @@ URI декодируется один раз. `file://` с именем друг
 }
 ```
 
-## Excel и локальные копии
+If Excel is missing, set `remoteExcel.executablePath` to the absolute path of `EXCEL.EXE` in local user settings. Check **Output → Remote Excel** for the source and copy paths. External files are not copied. Renaming can affect formulas and macros.
 
-Excel определяется по регистрации Windows App Paths. Если это не удалось,
-задайте **Remote Excel: Executable Path** (`remoteExcel.executablePath`)
-в пользовательских настройках локального VS Code. Нужен абсолютный путь к
-`EXCEL.EXE`, например `C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE`.
-Этот параметр не синхронизируется и не переопределяется рабочей областью.
+## Build and test
 
-У каждой копии уникальны папка **и имя файла**: исходное имя дополнено
-идентификатором источника и UUID. Поэтому `a/report.xlsx` и `b/report.xlsx`
-можно открыть одновременно; повторное открытие не перезапишет предыдущие правки.
-Байты книги не изменяются. Недопустимые для Windows/Excel символы имени заменяются,
-а длинные имена сокращаются. Копии находятся в локальном хранилище расширения.
-
-Готовые копии сохраняются до ручного удаления. Для постоянного хранения используйте
-**Save As** в Excel. Удаляйте ненужные копии только после закрытия их в Excel.
-Команда **Open Copies Folder** позволяет найти их; канал **Output → Remote Excel**
-показывает соответствие исходного URI и локального пути.
-
-Расширение не синхронизирует изменения обратно, не отслеживает создание файлов,
-не отключает защиту Excel и не закрывает ваши процессы Excel. Копируется только
-выбранная книга: внешние связи, соседние файлы и источники данных не переносятся.
-Переименование копии может влиять на макросы или формулы, зависящие от имени файла.
-Отмена останавливает дальнейшее открытие после завершения текущего чтения VS Code.
-Если процесс Excel уже запущен, отмена его не завершает.
-
-## Разработка
-
-Нужен Node.js 22.15 или новее и npm. Все зависимости используются только при сборке.
+Node.js ≥ 22.15 · npm · `artifacts/remote-excel-opener-0.1.0.vsix`
 
 ```sh
 npm ci
@@ -85,23 +36,3 @@ npm run test:integration
 npm run test:windows
 npm run package
 ```
-
-`test:integration` запускает отдельный VS Code с тестовыми настройками.
-Переменная `VSCODE_EXECUTABLE_PATH` позволяет выбрать установленный VS Code.
-Для проверки настоящего удалённого окна задайте
-`REMOTE_EXCEL_TEST_EXTENSION_PATH` (каталог установленного расширения подключения)
-и `REMOTE_EXCEL_TEST_FOLDER_URI` (URI `vscode-remote://…` корня этого репозитория
-на удалённой машине, включая тестовые книги). Расширение подключения копируется
-в отдельный тестовый профиль.
-`test:windows` выполняется на Windows с установленным Excel и проверяет его
-обнаружение. `npm run test:windows -- --workbooks` дополнительно открывает две
-тестовые книги, проверяет содержимое, сохраняет локальные правки и подтверждает
-неизменность исходников. Эта проверка отказывается запускаться при уже открытом
-Excel и закрывает только подтверждённый тестовый сеанс. Полные критерии описаны в
-[плане и критериях приёмки](docs/plans/remote-excel-v1/current-state.md).
-Пакет создаётся в `artifacts/remote-excel-opener-0.1.0.vsix`.
-Фактически выполненные проверки и ограничения записываются в датированном
-[отчёте проверки](docs/plans/remote-excel-v1/verification.md).
-
-Для этого проекта `.vsix` разрешены как артефакты выпуска. Автоматической
-публикации в Marketplace или создания GitHub Release нет.
